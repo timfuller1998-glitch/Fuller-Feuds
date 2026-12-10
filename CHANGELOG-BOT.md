@@ -1,3 +1,13 @@
+## Dec 10, 2026 8:50 AM CT — Renamed the 4 rough Dec 2025 topics (direct database update, no code change)
+Made by the Fuller Feuds Dev bot (Grok Bot), approved by Timothy (FFD-12 follow-up).
+- Direct update on live `topics` (title + description only; opinions, counterpoints, summaries and interactions untouched). None were duplicates or test junk, so nothing was deleted.
+  - "labor based economy is dying" → "Is a labor-based economy dying?"
+  - "the original trilogy is the best part of starwars" → "Is the original trilogy the best part of Star Wars?"
+  - "the best action movie of all time" → "What is the best action movie of all time?"
+  - "universal basic income" → "Should there be a universal basic income?" (kept its 2 opinions)
+- Each description was a copy of the old lowercase title; it now has a short balanced blurb in the starter-topic style. Search embeddings were not regenerated.
+- Backup: `/workspace/ff-backups/rough-topics-before-rename-dec10.json` (topic rows with embedding checksums, 2 opinions, 1 cumulative summary, 5 topic interactions, 1 counterpoint).
+
 ## Nov 28, 2026 7:24 AM CT — Avatar rings and the compass marker use the chart quadrant color
 Made by the Fuller Feuds Dev bot (Grok Bot)
 - The gold/tan ring on a near-center profile (e.g. (-10, +5), authoritarian liberal) was not a founding-member border. Avatar rings used `get2DPoliticalCompassColor`, which fades any point within 15 units of the origin to hue 38 (gold). The chart quadrant for that point is blue in American mode and red in Standard, so the ring did not match. Founding status stays on the crown badge; the ring is now the solid quadrant colour from `getCompassQuadrantColor`, the same ink as the chart quadrant, using the viewer's colour scheme.
