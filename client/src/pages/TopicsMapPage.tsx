@@ -7,7 +7,7 @@ import {
   type MapTreeNode,
   ROOT_ID,
   findNodeByFocus,
-  indexMapNodes,
+  searchMapNodes,
   pathToNode,
 } from "@shared/topicTaxonomy";
 
@@ -66,14 +66,12 @@ export default function TopicsMapPage() {
     replaceQuery({ focus: id === ROOT_ID ? null : id });
   }, []);
 
-  const nodes = useMemo(() => (tree ? indexMapNodes(tree) : []), [tree]);
   const q = search.trim().toLowerCase();
   const suggestions = useMemo(() => {
     if (q.length < 1) return [];
-    return nodes
-      .filter((n) => n.id !== ROOT_ID && n.name.toLowerCase().includes(q))
-      .slice(0, 12);
-  }, [nodes, q]);
+    // One row per topic: the map's also-in copies of a multi-category topic are collapsed onto its home placement.
+    return tree ? searchMapNodes(tree, q) : [];
+  }, [tree, q]);
 
   const focusSearchResult = (node: MapTreeNode) => {
     setSearch("");
@@ -168,7 +166,7 @@ export default function TopicsMapPage() {
               className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-border bg-card py-1 shadow-lg"
               data-testid="map-search-results"
             >
-              {suggestions.map((node) => (
+              {suggestions.map(({ node, home, alsoIn }) => (
                 <li key={node.id}>
                   <button
                     type="button"
@@ -176,10 +174,18 @@ export default function TopicsMapPage() {
                     onClick={() => focusSearchResult(node)}
                     data-testid={`map-search-result-${node.id}`}
                   >
-                    <span className={node.type === "topic" ? "font-serif font-semibold text-foreground" : "font-ui text-xs font-semibold uppercase tracking-[0.08em] text-foreground"}>
-                      {node.name}
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className={node.type === "topic" ? "font-serif font-semibold text-foreground" : "font-ui text-xs font-semibold uppercase tracking-[0.08em] text-foreground"}>
+                        {node.name}
+                      </span>
+                      {home && (
+                        <span className="font-ui text-[0.68rem] text-muted-foreground" data-testid={`map-search-place-${node.id}`}>
+                          {node.type === "topic" ? home : `in ${home}`}
+                          {alsoIn.length > 0 && ` · also in ${alsoIn.join(", ")}`}
+                        </span>
+                      )}
                     </span>
-                    <span className="font-ui text-[0.62rem] uppercase tracking-[0.08em] text-muted-foreground">
+                    <span className="shrink-0 font-ui text-[0.62rem] uppercase tracking-[0.08em] text-muted-foreground">
                       {node.type === "topic" ? "Topic" : node.type === "sub" ? "Sub" : "Category"}
                     </span>
                   </button>

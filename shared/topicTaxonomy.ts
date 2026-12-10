@@ -655,3 +655,86 @@ export function indexMapNodes(root: MapTreeNode): MapTreeNode[] {
   walk(root);
   return out;
 }
+
+/**
+ * Map search suggestions. The map places a multi-category topic under its home
+ * AND as "also-in" copies (node id `topic:<id>:via:<major>`), so flattening the
+ * tree lists such a topic once per placement. Search should list it once: keep
+ * the home placement (id without `:via:`) and say where else it appears.
+ * Several majors have a "General" sub, so each place is named "Major > Sub".
+ */
+export interface MapSearchResult {
+  /** The node to focus: the topic's home placement, or the category/sub node. */
+  node: MapTreeNode;
+  /** "Major > Sub" of the sub this topic's home placement sits under (topics only). */
+  home?: string;
+  /** "Major > Sub" of the other places this topic appears (topics only). */
+  alsoIn: string[];
+}
+
+export function isAlsoInCopyNode(node: MapTreeNode): boolean {
+  return node.type === "topic" && node.id.includes(":via:");
+}
+
+function mapPlacementName(majorNodeId: string, subName: string): string {
+  const major = getMajor(majorNodeId.replace(/^major:/, ""));
+  return major ? `${major.name} > ${subName}` : subName;
+}
+
+export function searchMapNodes(root: MapTreeNode, query: string, limit = 12): MapSearchResult[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const parentOf = new Map<string, MapTreeNode>();
+  const nodes: MapTreeNode[] = [];
+  const walk = (n: MapTreeNode, parent: MapTreeNode | null) => {
+    if (parent) parentOf.set(n.id, parent);
+    nodes.push(n);
+    n.children.forEach((c) => walk(c, n));
+  };
+  walk(root, null);
+
+  // Where each topic is placed, by node id, so every placement of a topic gets the same "other places" list.
+  const placements = new Map<string, { nodeId: string; label: string }[]>();
+  for (const n of nodes) {
+    if (n.type !== "topic" || !n.topicId) continue;
+    const sub = parentOf.get(n.id);
+    const major = sub ? parentOf.get(sub.id) : undefined;
+    const label = sub ? mapPlacementName(major && major.type === "major" ? major.id : "", sub.name) : "";
+    const list = placements.get(n.topicId) || [];
+    list.push({ nodeId: n.id, label });
+    placements.set(n.topicId, list);
+  }
+
+  const out: MapSearchResult[] = [];
+  const topicAt = new Map<string, number>();
+  const resultFor = (n: MapTreeNode): MapSearchResult => {
+    if (n.type !== "topic" || !n.topicId) {
+      if (n.type === "sub") {
+        const major = parentOf.get(n.id);
+        return { node: n, alsoIn: [], home: major && major.type === "major" ? major.name : undefined };
+      }
+      return { node: n, alsoIn: [] };
+    }
+    const all = placements.get(n.topicId) || [];
+    const homeEntry = all.find((p) => !p.nodeId.includes(":via:")) || all[0];
+    return {
+      node: n,
+      home: homeEntry?.label || undefined,
+      alsoIn: all.filter((p) => p !== homeEntry).map((p) => p.label).filter(Boolean),
+    };
+  };
+
+  for (const n of nodes) {
+    if (n.id === root.id || !n.name.toLowerCase().includes(q)) continue;
+    if (n.type === "topic" && n.topicId) {
+      const at = topicAt.get(n.topicId);
+      if (at !== undefined) {
+        if (isAlsoInCopyNode(out[at].node) && !isAlsoInCopyNode(n)) out[at] = { ...resultFor(n), node: n };
+        continue;
+      }
+      topicAt.set(n.topicId, out.length);
+    }
+    out.push(resultFor(n));
+  }
+  return out.slice(0, limit);
+}

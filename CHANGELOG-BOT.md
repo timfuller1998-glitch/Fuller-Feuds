@@ -1,3 +1,10 @@
+## Dec 10, 2026 9:11 AM CT — Explore Topics search lists each topic once (FFD-13)
+Made by the Fuller Feuds Dev bot (Grok Bot), approved by Timothy.
+- Cause: the Explore Topics map deliberately shows a multi-category topic under its home sub and again as "also-in" copies under other subs (node ids `topic:<id>` and `topic:<id>:via:<major>`). The map search built its suggestions from every node in the tree (`indexMapNodes`) and matched by name, with no check for the same topic, so each placement became its own result. 14 live topics have 2–3 placements, so e.g. "Should there be a universal basic income?" appeared twice. The database has one row per topic.
+- Fix: new `searchMapNodes` in `shared/topicTaxonomy.ts` collapses a topic's placements into one result, keeps the home placement (so tapping it opens the topic in its home sub), and labels the row with its home "Major > Sub" and "also in …" for the other places. Subs that share a name (four "General" subs) are still separate results but now say which major they're in. The map layout itself is unchanged.
+- Other search surfaces checked: header search / create-topic similar check (`/api/topics/search-similar`), the `/search` page (`/api/topics?search=`), onboarding category search (category names only) and people search (`/api/users/search`). None of them read the map tree, and the live topic searches returned no duplicate rows.
+- Typecheck: 50 (ceiling 52). Shared tests: 108 pass (3 new). Evidence: `/workspace/ff-videos/dec10/search-dup/`.
+
 ## Dec 10, 2026 8:50 AM CT — Renamed the 4 rough Dec 2025 topics (direct database update, no code change)
 Made by the Fuller Feuds Dev bot (Grok Bot), approved by Timothy (FFD-12 follow-up).
 - Direct update on live `topics` (title + description only; opinions, counterpoints, summaries and interactions untouched). None were duplicates or test junk, so nothing was deleted.
