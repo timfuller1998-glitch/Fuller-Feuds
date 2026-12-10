@@ -15,6 +15,7 @@ import {
   placeTopic,
   resolveHome,
   resolveTag,
+  searchMapNodes,
   type MapTopicRef,
   type MapTreeNode,
 } from "./topicTaxonomy.ts";
@@ -227,5 +228,40 @@ describe("topicTaxonomy: map depth rules", () => {
     assert.equal(tree.count, 1);
     assert.deepEqual(tree.children.map((m) => m.name), ["Religion", "Ideas"]); // declared order; the empty majors are hidden
     assert.ok(tree.children.every((m) => m.count > 0));
+  });
+});
+
+describe("topicTaxonomy: map search", () => {
+  it("lists a multi-category topic once and names its other placements", () => {
+    const tree = buildMapTree([
+      t("ubi", "Should there be a universal basic income?", ["Economics", "Social Policy"]),
+      t("x", "Is nuclear power safe?", []),
+    ]);
+    const nodes = walk(tree);
+    const placements = nodes.filter((n) => n.topicId === "ubi").length;
+    const results = searchMapNodes(tree, "universal basic");
+    assert.equal(results.length, 1);
+    assert.equal(results[0].node.topicId, "ubi");
+    assert.equal(results[0].node.id, "topic:ubi"); // home placement, even if an also-in copy comes first in the tree
+    assert.equal(placements, 2);
+    assert.equal(results[0].home, "Social Policy > Welfare & Safety Net");
+    assert.deepEqual(results[0].alsoIn, ["Economics > General"]);
+  });
+
+  it("keeps distinct subs that share a name and says which major each is in", () => {
+    const tree = buildMapTree([
+      t("a", "Is free will an illusion?", [], { homeMajor: "politics" }),
+      t("b", "Is free will real?", [], { homeMajor: "science" }),
+    ]);
+    const generals = searchMapNodes(tree, "general").filter((r) => r.node.type === "sub");
+    assert.ok(generals.length >= 2);
+    assert.equal(new Set(generals.map((r) => r.node.id)).size, generals.length);
+    assert.ok(generals.every((r) => r.home), "each General sub names its major");
+  });
+
+  it("returns nothing for an empty query and respects the limit", () => {
+    const tree = buildMapTree([t("a", "Should we tax wealth?", []), t("b", "Should we tax carbon?", [])]);
+    assert.deepEqual(searchMapNodes(tree, "  "), []);
+    assert.equal(searchMapNodes(tree, "should", 1).length, 1);
   });
 });
